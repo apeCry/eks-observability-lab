@@ -1,0 +1,87 @@
+# Sanitized version for public GitHub repository
+# Replace placeholders like <YOUR_DOMAIN> with your actual values
+
+# Fluent Bit basic settings
+serviceAccount:
+  create: true
+  name: fluent-bit
+
+# Use DaemonSet to collect logs
+kind: DaemonSet
+
+# Read logs from all pods from /var/log/containers 
+input:
+  tail:
+    enabled: true
+    pathname: /var/log/containers/*.log
+    parser: docker
+    tag: kube.*
+    mem_Buf_Limit: 5MB
+    skip_Long_Lines: On
+    db: /var/log/flb_kube.db
+    db_sync: Normal
+    refresh_Interval: 10
+
+# Meta data K8s（namespace/pod/container....）
+filter:
+  kubernetes:
+    enabled: true
+    match: kube.*
+    kube_URL: https://kubernetes.default.svc:443
+    kube_CA_File: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    kube_Token_File: /var/run/secrets/kubernetes.io/serviceaccount/token
+    kube_Tag_Prefix: kube.var.log.containers.
+    merge_Log: On
+    keep_Log: On
+
+# Output to Elasticsearch（ClusterIP）
+backend:
+  type: es
+  es:
+    host: elasticsearch-master.logging.svc.cluster.local
+    port: 9200
+    index: fluentbit
+    scheme: https
+    logstash_prefix: fluentbit
+    logstash_format: true
+    replace_dots: true
+
+    http_user: "<YOUR_USERNAME>"          # Replace it with your username
+    http_passwd: "<YOUR_TOKEN>"      # Replace it with your token
+
+    tls: "on"
+    tls_verify: "off"
+
+
+
+config:
+  outputs: |
+    [OUTPUT]
+        Name              es
+        Match             kube.*
+        Host              elasticsearch-master.logging.svc.cluster.local
+        Port              9200
+        Logstash_Format   On
+        Logstash_Prefix   fluentbit
+        Replace_Dots      On
+        Retry_Limit       False
+        HTTP_User         <YOUR_USERNAME>
+        HTTP_Passwd       <YOUR_TOKEN>
+        tls               On
+        tls.verify        Off
+        Suppress_Type_Name  On
+
+    [OUTPUT]
+        Name              es
+        Match             host*.*
+        Host              elasticsearch-master.logging.svc.cluster.local
+        Port              9200
+        Logstash_Format   On
+        Logstash_Prefix   node
+        Replace_Dots      On
+        Retry_Limit       False
+        HTTP_User         <YOUR_USERNAME>
+        HTTP_Passwd       <YOUR_TOKEN>
+        tls               On
+        tls.verify        Off
+        Suppress_Type_Name  On

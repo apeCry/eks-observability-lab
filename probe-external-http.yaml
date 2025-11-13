@@ -1,0 +1,20 @@
+# Sanitized version for public GitHub repository
+# Replace placeholders like <YOUR_DOMAIN> with your actual values
+
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: external-http
+  namespace: observability
+  labels:
+    release: kps   #  Keep same with kube-prometheus-stack release 
+spec:
+  prober:
+    url: blackbox-prometheus-blackbox-exporter.observability.svc.cluster.local:9115
+  module: http_2xx
+  targets:
+    staticConfig:
+      static:
+        - https://app.<YOUR_DOMAIN>/
+        - https://<LOGS_DOMAIN>
+        - https://<GRAFANA_DOMAIN>

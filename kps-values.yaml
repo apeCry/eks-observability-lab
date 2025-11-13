@@ -1,0 +1,54 @@
+# Sanitized version for public GitHub repository
+# Replace placeholders like <YOUR_DOMAIN> with your actual values
+
+grafana:
+  adminUser: admin
+  adminPassword: "OK!"   
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 10Gi
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: true
+    ingressClassName: alb
+    hosts:
+      - <GRAFANA_DOMAIN>
+    annotations:
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+      alb.ingress.kubernetes.io/certificates: <AWS_ARN>
+      alb.ingress.kubernetes.io/ssl-redirect: "443"
+      external-dns.alpha.kubernetes.io/hostname: <GRAFANA_DOMAIN>
+
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    retentionSize: 30GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 40Gi
+
+alertmanager:
+  alertmanagerSpec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+
+kube-state-metrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
